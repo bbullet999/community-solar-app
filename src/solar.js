@@ -17,3 +17,12 @@ export const curve = h => { const x = (h - 6.5) / 13; return x <= 0 || x >= 1 ? 
 export const liveKw = h => curve(h) * (1 + 0.04 * Math.sin(Date.now() / 7000));
 export const kwhSoFar = h => { let s = 0; for (let t = 0; t < h; t += 0.25) s += curve(t) * 0.25; return s; };
 export const monthlyCredits = tokens => MONTHLY.map(([m, f]) => [m, tokens * AVG_DAY_KWH_PER_TOKEN * 30 * f * RATE]);
+
+// ---- Facility info and environmental numbers (edit freely) ----
+export const CO2_KG = 0.75; // kg CO2 avoided per kWh (assumed)
+export const FACILITY_INFO = [
+  ['Location', 'Pembroke Parish (demo)'], ['Capacity', '500 kW'], ['Panels', '1,250 × 400 W'],
+  ['Tokens issued', '10,000'], ['Token price', '$100'], ['Commissioned', '15 Jan 2026'],
+  ['Meter readings', 'Every 15 minutes'], ['Operator', 'Dept. of Energy pilot'],
+];
+export const lifetimeKwh = h => Math.max(0, Math.floor((Date.now() - Date.parse('2026-01-15')) / 864e5)) * 3000 + kwhSoFar(h);

@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import * as api from './api';
-import { FACILITY, RATE, DIVIDEND_PER_TOKEN, curve, liveKw, bdaHour, kwhSoFar, monthlyCredits } from './solar';
+import { FACILITY, RATE, DIVIDEND_PER_TOKEN, curve, liveKw, bdaHour, kwhSoFar, monthlyCredits, CO2_KG } from './solar';
+import { Alerts, More } from './Screens';
 
 const money = n => '$' + n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
@@ -63,7 +64,7 @@ function Dashboard({ user, sim, setSim }) {
   const today = kwhSoFar(h), mine = today * share;
   return (<>
     <div className="card hero">
-      <div className="muted">{FACILITY.name}</div>
+      <div className="muted">Welcome back, {user.name.split(' ')[0]} · {FACILITY.name}</div>
       <div className="big">{kw.toFixed(0)} <span>kW now</span></div>
       <div className="row"><span className={'pill ' + (kw > 5 ? 'on' : '')}>{kw > 5 ? '● Generating' : '○ Night / idle'}</span><span className="muted">{sim ? 'Demo clock ' : 'Bermuda time '}{hhmm(h)}</span></div>
     </div>
@@ -72,6 +73,8 @@ function Dashboard({ user, sim, setSim }) {
       <div className="card"><div className="muted">Your share today</div><b>{mine.toFixed(1)} kWh</b></div>
       <div className="card"><div className="muted">Your output now</div><b>{(kw * share).toFixed(2)} kW</b></div>
       <div className="card"><div className="muted">Credit earned today</div><b>{money(mine * RATE)}</b></div>
+      <div className="card"><div className="muted">CO₂ avoided today</div><b>{Math.round(today * CO2_KG).toLocaleString()} kg</b></div>
+      <div className="card"><div className="muted">Tokens owned</div><b>{user.tokens} ({(share * 100).toFixed(2)}%)</b></div>
     </div>
     <div className="card"><div className="muted">Today's production curve</div><Chart h={h} /></div>
     <label className="toggle"><input type="checkbox" checked={sim} onChange={e => setSim(e.target.checked)} /> Demo clock: fast-forward a full day in 2 minutes</label>
@@ -104,7 +107,7 @@ function Tokens({ user, setUser }) {
     </div>
     <div className="card"><h3>History</h3>
       {txs.length === 0 && <div className="muted">No purchases yet.</div>}
-      {txs.map(t => <div className="row line-item" key={t.id}><span>{t.date} · Bought {t.qty}</span><b>{money(t.amt)}</b></div>)}
+      {txs.map(t => <div className="row line-item" key={t.id}><span>{t.date} · {t.label}</span><b>{t.right}</b></div>)}
     </div>
   </>);
 }
@@ -139,27 +142,29 @@ function Settings({ user, onLogout, theme, setTheme }) {
   </>);
 }
 
-const TABS = [['dash', '☀', 'Dashboard'], ['tokens', '◈', 'Tokens'], ['rewards', '★', 'Rewards'], ['set', '⚙', 'Settings']];
+const TABS = [['dash', '☀', 'Dashboard'], ['tokens', '◈', 'Tokens'], ['rewards', '★', 'Rewards'], ['alerts', '🔔', 'Alerts'], ['more', '☰', 'More']];
 
 export default function App() {
   const [user, setUser] = useState(undefined), [tab, setTab] = useState('dash'), [sim, setSim] = useState(false);
   const [theme, setTheme] = useState(() => localStorage.getItem('bcs_theme') || 'system');
   useEffect(() => { document.documentElement.dataset.theme = theme; localStorage.setItem('bcs_theme', theme); }, [theme]);
   useEffect(() => { api.getSession().then(setUser); }, []);
+  const [unread, setUnread] = useState(0);
+  useEffect(() => { if (user) api.getAlerts(user.id).then(a => setUnread(a.filter(x => !x.read).length)); }, [user, tab]);
   const logout = async () => { await api.logout(); setUser(null); setTab('dash'); };
   if (user === undefined) return <div className="auth"><div className="logo">☀</div></div>;
   if (!user) return <Auth onAuth={setUser} />;
-  const title = TABS.find(t => t[0] === tab)[2];
   return (
     <div className="shell">
-      <header><span>☀ Bermuda Community Solar</span><b>{title}</b></header>
+      <header><span>☀ Bermuda Community Solar</span></header>
       <main>
         {tab === 'dash' && <Dashboard user={user} sim={sim} setSim={setSim} />}
         {tab === 'tokens' && <Tokens user={user} setUser={setUser} />}
         {tab === 'rewards' && <Rewards user={user} />}
-        {tab === 'set' && <Settings user={user} onLogout={logout} theme={theme} setTheme={setTheme} />}
+        {tab === 'alerts' && <Alerts user={user} onRead={() => setUnread(0)} />}
+        {tab === 'more' && <More user={user} setUser={setUser} settings={<Settings user={user} onLogout={logout} theme={theme} setTheme={setTheme} />} />}
       </main>
-      <nav>{TABS.map(([k, i, l]) => <button key={k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}><span>{i}</span>{l}</button>)}</nav>
+      <nav>{TABS.map(([k, i, l]) => <button key={k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}><span>{i}</span>{l}{k === 'alerts' && unread > 0 && <em>{unread}</em>}</button>)}</nav>
     </div>
   );
 }
