@@ -10,12 +10,6 @@ npm install
 npm run dev      # open the address it prints; on your phone use the Network address
 ```
 
-## Put it on GitHub with a free live link
-1. Create an empty repository on github.com (e.g. `bermuda-community-solar`).
-2. Upload all files from this folder (or `git init`, `git add .`, `git commit`, `git push`) to the `main` branch.
-3. Repo **Settings → Pages → Source: GitHub Actions**. After the first push finishes (Actions tab), your link is `https://YOUR-NAME.github.io/REPO-NAME/`.
-4. Every time you edit a file on GitHub and commit, the live app updates in about a minute.
-
 ## Install on a phone
 - **iPhone:** open the link in Safari → Share → Add to Home Screen.
 - **Android:** open in Chrome → menu → Install app.
