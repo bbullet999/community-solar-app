@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import * as api from './api';
 import { FACILITY, RATE, DIVIDEND_PER_TOKEN, curve, liveKw, bdaHour, kwhSoFar, monthlyCredits, CO2_KG } from './solar';
 import { Alerts, More } from './Screens';
+import Icon from './Icon';
 
 const money = n => '$' + n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
@@ -28,7 +29,7 @@ function Auth({ onAuth }) {
   };
   return (
     <div className="auth">
-      <div className="logo">☀</div>
+      <div className="logo"><Icon n="sun" s={44} /></div>
       <h1>Bermuda Community Solar</h1>
       <p className="muted">Own a share of the island's sun.</p>
       <form onSubmit={go} className="card">
@@ -50,6 +51,8 @@ function Chart({ h }) {
   const line = pts.map(p => p.join(',')).join(' '), x = (h / 24) * W;
   return (
     <svg viewBox={`0 0 ${W} ${H + 16}`} className="chart" role="img" aria-label="Solar output today">
+      {[1, 0.5].map(f => <line key={f} x1="0" x2={W} y1={Y(f * FACILITY.kw)} y2={Y(f * FACILITY.kw)} className="grid-l" />)}
+      <text x="2" y={Y(FACILITY.kw) - 3} className="tick">{FACILITY.kw} kW</text>
       <polygon points={`0,${H} ${line} ${W},${H}`} className="area" />
       <polyline points={line} className="line" />
       <line x1={x} x2={x} y1="0" y2={H} className="now" />
@@ -66,7 +69,7 @@ function Dashboard({ user, sim, setSim }) {
     <div className="card hero">
       <div className="muted">Welcome back, {user.name.split(' ')[0]} · {FACILITY.name}</div>
       <div className="big">{kw.toFixed(0)} <span>kW now</span></div>
-      <div className="row"><span className={'pill ' + (kw > 5 ? 'on' : '')}>{kw > 5 ? '● Generating' : '○ Night / idle'}</span><span className="muted">{sim ? 'Demo clock ' : 'Bermuda time '}{hhmm(h)}</span></div>
+      <div className="row"><span className={'pill ' + (kw > 5 ? 'on' : '')}><i className={kw > 5 ? 'pulse' : 'pulse off'} />{kw > 5 ? 'Generating' : 'Idle'}</span><span className="muted">{sim ? 'Demo clock ' : 'Bermuda time '}{hhmm(h)}</span></div>
     </div>
     <div className="grid">
       <div className="card"><div className="muted">Facility today</div><b>{Math.round(today).toLocaleString()} kWh</b></div>
@@ -142,7 +145,7 @@ function Settings({ user, onLogout, theme, setTheme }) {
   </>);
 }
 
-const TABS = [['dash', '☀', 'Dashboard'], ['tokens', '◈', 'Tokens'], ['rewards', '★', 'Rewards'], ['alerts', '🔔', 'Alerts'], ['more', '☰', 'More']];
+const TABS = [['dash', 'sun', 'Home'], ['tokens', 'layers', 'Tokens'], ['rewards', 'award', 'Rewards'], ['alerts', 'bell', 'Alerts'], ['more', 'menu', 'More']];
 
 export default function App() {
   const [user, setUser] = useState(undefined), [tab, setTab] = useState('dash'), [sim, setSim] = useState(false);
@@ -152,19 +155,20 @@ export default function App() {
   const [unread, setUnread] = useState(0);
   useEffect(() => { if (user) api.getAlerts(user.id).then(a => setUnread(a.filter(x => !x.read).length)); }, [user, tab]);
   const logout = async () => { await api.logout(); setUser(null); setTab('dash'); };
-  if (user === undefined) return <div className="auth"><div className="logo">☀</div></div>;
+  if (user === undefined) return <div className="auth"><div className="logo"><Icon n="sun" s={44} /></div></div>;
   if (!user) return <Auth onAuth={setUser} />;
   return (
     <div className="shell">
-      <header><span>☀ Bermuda Community Solar</span></header>
+      <header><span className="brand"><Icon n="sun" s={18} /> Bermuda Community Solar</span></header>
       <main>
         {tab === 'dash' && <Dashboard user={user} sim={sim} setSim={setSim} />}
         {tab === 'tokens' && <Tokens user={user} setUser={setUser} />}
         {tab === 'rewards' && <Rewards user={user} />}
         {tab === 'alerts' && <Alerts user={user} onRead={() => setUnread(0)} />}
         {tab === 'more' && <More user={user} setUser={setUser} settings={<Settings user={user} onLogout={logout} theme={theme} setTheme={setTheme} />} />}
+      <p className="foot">Demo build · simulated data · not a live offering</p>
       </main>
-      <nav>{TABS.map(([k, i, l]) => <button key={k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}><span>{i}</span>{l}{k === 'alerts' && unread > 0 && <em>{unread}</em>}</button>)}</nav>
+      <nav>{TABS.map(([k, i, l]) => <button key={k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}><Icon n={i} />{l}{k === 'alerts' && unread > 0 && <em>{unread}</em>}</button>)}</nav>
     </div>
   );
 }

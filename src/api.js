@@ -80,3 +80,13 @@ export async function changePassword(uid, oldP, newP) {
   u.password = newP; write(d);
 }
 export async function resetDemo() { localStorage.removeItem(K); }
+
+export async function submitTicket(uid, subject, message) {
+  await wait(300); const d = read();
+  if (!subject.trim() || !message.trim()) throw new Error('Enter a subject and a message.');
+  d.tickets = d.tickets || [];
+  const t = { id: Date.now(), uid, date: day(), ref: 'SUP-' + (1001 + d.tickets.length), subject: subject.trim(), message: message.trim(), status: 'Open' };
+  d.tickets.push(t); note(d, uid, 'system', 'Support request received', `Reference ${t.ref}. We will reply by email.`);
+  write(d); return t;
+}
+export async function getTickets(uid) { await wait(80); return (read().tickets || []).filter(t => t.uid === uid).reverse(); }

@@ -38,3 +38,19 @@ input[type=number],input:not([type]){width:100%;padding:13px;border-radius:12px;
 .alert i{font-style:normal;width:32px;height:32px;border-radius:10px;background:var(--bg);display:grid;place-items:center;flex:none}.alert p{margin:2px 0 0;color:var(--muted);font-size:.85rem}
 .sw{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:6px 0}.sw input{width:22px;height:22px;accent-color:var(--teal);flex:none}
 .chips{display:flex;gap:6px;flex-wrap:wrap}.chips button{padding:6px 12px;border-radius:99px;border:1px solid var(--line);background:var(--bg);color:var(--text)}
+/* polish */
+:root{--shadow:0 1px 2px rgba(11,31,58,.06),0 6px 16px rgba(11,31,58,.05)}
+.card{box-shadow:var(--shadow);padding:16px}h3{font-size:1.05rem}
+header{box-shadow:0 2px 10px rgba(0,0,0,.2)}.brand{display:flex;align-items:center;gap:8px;letter-spacing:.02em}
+.hero{position:relative;overflow:hidden}.hero::after{content:'';position:absolute;right:-50px;top:-50px;width:180px;height:180px;border-radius:50%;background:radial-gradient(circle,rgba(245,158,11,.35),transparent 70%)}.hero>*{position:relative;z-index:1}
+.grid .muted{font-size:.7rem;text-transform:uppercase;letter-spacing:.05em}
+.pill{display:inline-flex;align-items:center}.pulse{width:8px;height:8px;border-radius:50%;background:currentColor;margin-right:6px;animation:pl 1.6s infinite}.pulse.off{animation:none;opacity:.5}@keyframes pl{50%{opacity:.25}}
+.grid-l{stroke:var(--line);stroke-width:1}
+nav{box-shadow:0 -2px 10px rgba(0,0,0,.06)}nav button{gap:3px;padding:9px 0}
+.menu{gap:12px;align-items:center}.menu:last-child{border-bottom:0}.mi{width:38px;height:38px;border-radius:11px;background:var(--bg);color:var(--teal);display:grid;place-items:center;flex:none}.mt{flex:1;display:block}.menu>svg:last-child{color:var(--muted);flex:none}
+.ptitle{font-family:Georgia,serif;font-size:1.45rem;margin:0}
+.detail{display:flex;flex-direction:column;gap:8px;padding:4px 0 14px;border-bottom:1px solid var(--line)}
+textarea{width:100%;padding:13px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--text);font:inherit;resize:vertical}
+details{border-bottom:1px solid var(--line);padding:10px 0}details:last-child{border:0}summary{font-weight:600;cursor:pointer}details p{color:var(--muted);margin:8px 0 0;font-size:.9rem}
+.tag{font-size:.75rem;padding:2px 10px;border-radius:99px;border:1px solid var(--line);color:var(--teal);white-space:nowrap}
+a{color:var(--teal)}.foot{text-align:center;color:var(--muted);font-size:.72rem;margin:6px 0 0}
