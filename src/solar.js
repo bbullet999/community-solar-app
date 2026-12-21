@@ -1,0 +1,19 @@
+// All demo numbers live here. Change freely.
+export const FACILITY = { name: 'Pembroke Community Solar', kw: 500, tokens: 10000, price: 100 };
+export const RATE = 0.12;            // $ bill credit per kWh of your share
+export const DIVIDEND_PER_TOKEN = 2.5; // $ estimated annual cash dividend per token
+export const MONTHLY = [['Jul', 1.05], ['Aug', 1.0], ['Sep', 0.9], ['Oct', 0.75], ['Nov', 0.6], ['Dec', 0.55]]; // seasonal factor
+const AVG_DAY_KWH_PER_TOKEN = 0.32;  // used for history only
+
+// Bermuda local hour (0-24) using the Atlantic/Bermuda timezone
+export function bdaHour(d = new Date()) {
+  const p = new Intl.DateTimeFormat('en-GB', { timeZone: 'Atlantic/Bermuda', hour: 'numeric', minute: 'numeric', hour12: false }).formatToParts(d);
+  const g = t => +p.find(x => x.type === t).value;
+  return (g('hour') % 24) + g('minute') / 60;
+}
+// Facility output in kW at a given hour: bell curve, sunrise 6:30, sunset 19:30
+export const curve = h => { const x = (h - 6.5) / 13; return x <= 0 || x >= 1 ? 0 : Math.pow(Math.sin(Math.PI * x), 1.3) * FACILITY.kw * 0.85; };
+// Live output = curve + slow "cloud" wobble
+export const liveKw = h => curve(h) * (1 + 0.04 * Math.sin(Date.now() / 7000));
+export const kwhSoFar = h => { let s = 0; for (let t = 0; t < h; t += 0.25) s += curve(t) * 0.25; return s; };
+export const monthlyCredits = tokens => MONTHLY.map(([m, f]) => [m, tokens * AVG_DAY_KWH_PER_TOKEN * 30 * f * RATE]);
