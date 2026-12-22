@@ -26,3 +26,9 @@ export const FACILITY_INFO = [
   ['Meter readings', 'Every 15 minutes'], ['Operator', 'Dept. of Energy pilot'],
 ];
 export const lifetimeKwh = h => Math.max(0, Math.floor((Date.now() - Date.parse('2026-01-15')) / 864e5)) * 3000 + kwhSoFar(h);
+
+// ---- Simulated history ----
+const rnd = n => { const x = Math.sin(n * 12.9898) * 43758.5453; return x - Math.floor(x); };
+const SEAS = [.55, .65, .8, .95, 1.05, 1.1, 1.1, 1.05, .9, .75, .6, .5];
+export const dayKwh = ago => { const d = new Date(Date.now() - ago * 864e5); return Math.round(3600 * SEAS[d.getMonth()] * (0.7 + 0.3 * rnd(Math.floor(d / 864e5)))); };
+export const monthKwh = m => Math.round(3600 * SEAS[m] * 30 * 0.85);

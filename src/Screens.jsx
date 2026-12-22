@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import * as api from './api';
 import { FACILITY, FACILITY_INFO, CO2_KG, RATE, monthlyCredits, bdaHour, lifetimeKwh } from './solar';
 import Icon from './Icon';
+import { History, Bill, Legal } from './Extra';
 const money = n => '$' + n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 const ICON = { payout: 'dollar', maintenance: 'warn', production: 'sun', tokens: 'layers', system: 'info' };
@@ -142,7 +143,8 @@ export function More({ user, setUser, settings }) {
   const items = [
     ['statements', 'file', 'Monthly statements', 'Credits and energy by month'], ['facility', 'building', 'Facility details', 'Specs and environmental impact'],
     ['transfer', 'swap', 'Transfer tokens', 'Send tokens to another resident'], ['account', 'user', 'Account and security', 'Profile, password, notifications'],
-    ['help', 'help', 'Help and support', 'FAQs, contact and requests'], ['set', 'cog', 'Settings', 'Theme, demo reset, sign out'],
+    ['history', 'chart', 'Production history', 'Week, month and year output'], ['bill', 'dollar', 'Bill estimator', 'Your bill with solar credits'],
+    ['legal', 'shield', 'Legal and disclosures', 'Terms, privacy and risks'], ['help', 'help', 'Help and support', 'FAQs, contact and requests'], ['set', 'cog', 'Settings', 'Theme, demo reset, sign out'],
   ];
   if (!sub) return <div className="card">{items.map(([k, i, t, d]) => <button key={k} className="menu" onClick={() => setSub(k)}><span className="mi"><Icon n={i} s={20} /></span><span className="mt"><b>{t}</b><small>{d}</small></span><Icon n="chev" s={18} /></button>)}</div>;
   return (<>
@@ -153,6 +155,9 @@ export function More({ user, setUser, settings }) {
     {sub === 'transfer' && <Transfer user={user} setUser={setUser} />}
     {sub === 'account' && <Account user={user} setUser={setUser} />}
     {sub === 'help' && <Help user={user} />}
+    {sub === 'history' && <History user={user} />}
+    {sub === 'bill' && <Bill user={user} />}
+    {sub === 'legal' && <Legal />}
     {sub === 'set' && settings}
   </>);
 }

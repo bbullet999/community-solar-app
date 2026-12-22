@@ -3,6 +3,8 @@ import * as api from './api';
 import { FACILITY, RATE, DIVIDEND_PER_TOKEN, curve, liveKw, bdaHour, kwhSoFar, monthlyCredits, CO2_KG } from './solar';
 import { Alerts, More } from './Screens';
 import Icon from './Icon';
+import Admin from './Admin';
+import { Verify, Tour } from './Extra';
 
 const money = n => '$' + n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
@@ -19,12 +21,12 @@ const hhmm = h => { const m = Math.floor(h * 60); const hr = Math.floor(m / 60) 
 function Auth({ onAuth }) {
   const [mode, setMode] = useState('login');
   const [f, setF] = useState({ name: '', email: 'demo@bermudasolar.bm', password: 'solar123' });
-  const [err, setErr] = useState(''); const [busy, setBusy] = useState(false);
+  const [agree, setAgree] = useState(false), [err, setErr] = useState(''); const [busy, setBusy] = useState(false);
   const set = k => e => setF({ ...f, [k]: e.target.value });
   const flip = () => { setErr(''); setF(mode === 'login' ? { name: '', email: '', password: '' } : { name: '', email: 'demo@bermudasolar.bm', password: 'solar123' }); setMode(mode === 'login' ? 'signup' : 'login'); };
   const go = async e => {
     e.preventDefault(); setBusy(true); setErr('');
-    try { onAuth(await (mode === 'login' ? api.login(f.email, f.password) : api.signup(f))); } catch (x) { setErr(x.message); }
+    try { onAuth(await (mode === 'login' ? api.login(f.email, f.password) : api.signup({ ...f, agree }))); } catch (x) { setErr(x.message); }
     setBusy(false);
   };
   return (
@@ -33,14 +35,19 @@ function Auth({ onAuth }) {
       <h1>Bermuda Community Solar</h1>
       <p className="muted">Own a share of the island's sun.</p>
       <form onSubmit={go} className="card">
-        {mode === 'signup' && <input placeholder="Full name" value={f.name} onChange={set('name')} autoComplete="name" />}
+        {mode === 'signup' && <>
+          <input placeholder="Full name" value={f.name} onChange={set('name')} autoComplete="name" />
+          <input placeholder="Home address" value={f.address || ''} onChange={set('address')} autoComplete="street-address" />
+          <input placeholder="Utility account number" value={f.utility || ''} onChange={set('utility')} />
+          <select value={f.tenure || 'Own'} onChange={set('tenure')}><option>Own</option><option>Rent</option><option>Apartment / condo</option></select></>}
         <input type="email" placeholder="Email" value={f.email} onChange={set('email')} autoComplete="email" />
         <input type="password" placeholder="Password" value={f.password} onChange={set('password')} autoComplete={mode === 'login' ? 'current-password' : 'new-password'} />
+        {mode === 'signup' && <label className="sw small"><span>I agree to the Terms, Privacy Policy and Risk Disclosures (see More → Legal after signing in)</span><input type="checkbox" checked={agree} onChange={e => setAgree(e.target.checked)} /></label>}
         {err && <div className="err">{err}</div>}
         <button className="btn" disabled={busy}>{busy ? 'Please wait…' : mode === 'login' ? 'Sign in' : 'Create account'}</button>
         <button type="button" className="link" onClick={flip}>{mode === 'login' ? 'New resident? Create account' : 'Have an account? Sign in'}</button>
       </form>
-      {mode === 'login' && <p className="muted small">Demo login is pre-filled. Demo only, simulated data.</p>}
+      {mode === 'login' && <p className="muted small">Demo login is pre-filled. Demo only, simulated data.<br />Admin demo: admin@energy.bm / admin123</p>}
     </div>
   );
 }
@@ -85,11 +92,14 @@ function Dashboard({ user, sim, setSim }) {
 }
 
 function Tokens({ user, setUser }) {
-  const [txs, setTxs] = useState([]), [qty, setQty] = useState(5), [msg, setMsg] = useState(''), [busy, setBusy] = useState(false);
+  const [txs, setTxs] = useState([]), [qty, setQty] = useState(5), [step, setStep] = useState(0), [card, setCard] = useState({ num: '', exp: '', cvc: '' }), [msg, setMsg] = useState(''), [good, setGood] = useState(false), [busy, setBusy] = useState(false);
   useEffect(() => { api.getTransactions(user.id).then(setTxs); }, [user.tokens]);
-  const buy = async () => {
-    setBusy(true); setMsg('');
-    try { setUser(await api.buyTokens(user.id, qty, FACILITY.price)); setMsg(`Purchased ${qty} token${qty > 1 ? 's' : ''}.`); } catch (e) { setMsg(e.message); }
+  const digits = card.num.replace(/\D/g, ''), total = qty * FACILITY.price, pending = user.status === 'pending';
+  const pay = async () => {
+    setMsg('');
+    if (digits.length !== 16 || !/^\d\d\/\d\d$/.test(card.exp) || card.cvc.length < 3) { setGood(false); return setMsg('Enter a 16-digit card, expiry as MM/YY, and a 3-digit CVC.'); }
+    setBusy(true);
+    try { setUser(await api.buyTokens(user.id, qty, FACILITY.price, digits.slice(-4))); setGood(true); setMsg(`Payment of ${money(total)} approved. ${qty} token${qty > 1 ? 's' : ''} added.`); setStep(0); setCard({ num: '', exp: '', cvc: '' }); } catch (e) { setGood(false); setMsg(e.message); }
     setBusy(false);
   };
   return (<>
@@ -99,17 +109,26 @@ function Tokens({ user, setUser }) {
       <div className="row"><span>Value {money(user.tokens * FACILITY.price)}</span><span>{((user.tokens / FACILITY.tokens) * 100).toFixed(2)}% of facility</span></div>
     </div>
     <div className="card">
-      <h3>Buy tokens</h3>
-      <div className="row stepper">
-        <button className="sq" onClick={() => setQty(Math.max(1, qty - 1))}>−</button>
-        <div><b>{qty}</b> × {money(FACILITY.price)} = <b>{money(qty * FACILITY.price)}</b></div>
-        <button className="sq" onClick={() => setQty(qty + 1)}>+</button>
-      </div>
-      <button className="btn" onClick={buy} disabled={busy}>{busy ? 'Processing…' : 'Confirm purchase'}</button>
-      {msg && <div className="ok">{msg}</div>}
+      <h3>{step === 0 ? 'Buy tokens' : 'Payment'}</h3>
+      {step === 0 ? <>
+        <div className="row stepper">
+          <button className="sq" onClick={() => setQty(Math.max(1, qty - 1))}>−</button>
+          <div><b>{qty}</b> × {money(FACILITY.price)} = <b>{money(total)}</b></div>
+          <button className="sq" onClick={() => setQty(qty + 1)}>+</button>
+        </div>
+        <button className="btn" disabled={pending} onClick={() => { setMsg(''); setStep(1); }}>{pending ? 'Awaiting verification' : 'Continue to payment'}</button>
+      </> : <>
+        <div className="row"><span className="muted">{qty} token{qty > 1 ? 's' : ''}</span><b>{money(total)}</b></div>
+        <input inputMode="numeric" placeholder="Card number" value={card.num} onChange={e => setCard({ ...card, num: e.target.value.replace(/\D/g, '').slice(0, 16).replace(/(.{4})/g, '$1 ').trim() })} />
+        <div className="grid"><input placeholder="MM/YY" value={card.exp} onChange={e => setCard({ ...card, exp: e.target.value.slice(0, 5) })} /><input inputMode="numeric" placeholder="CVC" value={card.cvc} onChange={e => setCard({ ...card, cvc: e.target.value.replace(/\D/g, '').slice(0, 4) })} /></div>
+        <div className="muted small">Demo checkout, no real charge. Try 4242 4242 4242 4242.</div>
+        <button className="btn" onClick={pay} disabled={busy}>{busy ? 'Processing…' : `Pay ${money(total)}`}</button>
+        <button className="link" onClick={() => setStep(0)}>Back</button>
+      </>}
+      {msg && <div className={good ? 'ok' : 'err'}>{msg}</div>}
     </div>
     <div className="card"><h3>History</h3>
-      {txs.length === 0 && <div className="muted">No purchases yet.</div>}
+      {txs.length === 0 && <div className="muted">No activity yet.</div>}
       {txs.map(t => <div className="row line-item" key={t.id}><span>{t.date} · {t.label}</span><b>{t.right}</b></div>)}
     </div>
   </>);
@@ -132,12 +151,17 @@ function Rewards({ user }) {
   </>);
 }
 
-function Settings({ user, onLogout, theme, setTheme }) {
+function Settings({ user, onLogout, theme, setTheme, size, setSize, onTour }) {
   return (<>
-    <div className="card"><h3>Account</h3><div>{user.name}</div><div className="muted">{user.email}</div><div className="muted small">Member since {user.created}</div></div>
+    <div className="card"><h3>Account</h3><div>{user.name}</div><div className="muted">{user.email}</div><div className="muted small">Member since {user.created}</div>
+      {user.address && <div className="muted small">{user.address} · {user.tenure} · Acct {user.utility}</div>}
+      <div className="muted small">Status: {user.status === 'pending' ? 'Verification pending' : 'Verified'}</div></div>
     <div className="card"><h3>Appearance</h3>
       <div className="seg">{['system', 'light', 'dark'].map(t => <button key={t} className={theme === t ? 'on' : ''} onClick={() => setTheme(t)}>{t}</button>)}</div>
     </div>
+    <div className="card"><h3>Display</h3>
+      <div className="seg">{['normal', 'large'].map(t => <button key={t} className={size === t ? 'on' : ''} onClick={() => setSize(t)}>{t === 'large' ? 'Large text' : 'Standard'}</button>)}</div>
+      <button className="btn ghost" onClick={onTour}>Replay app tour</button></div>
     <div className="card"><h3>Demo</h3>
       <button className="btn ghost" onClick={async () => { await api.resetDemo(); onLogout(true); }}>Reset demo data</button>
     </div>
@@ -151,23 +175,29 @@ export default function App() {
   const [user, setUser] = useState(undefined), [tab, setTab] = useState('dash'), [sim, setSim] = useState(false);
   const [theme, setTheme] = useState(() => localStorage.getItem('bcs_theme') || 'system');
   useEffect(() => { document.documentElement.dataset.theme = theme; localStorage.setItem('bcs_theme', theme); }, [theme]);
+  const [size, setSize] = useState(() => localStorage.getItem('bcs_size') || 'normal');
+  useEffect(() => { document.documentElement.dataset.size = size; localStorage.setItem('bcs_size', size); }, [size]);
   useEffect(() => { api.getSession().then(setUser); }, []);
-  const [unread, setUnread] = useState(0);
+  const [unread, setUnread] = useState(0), [replay, setReplay] = useState(false);
   useEffect(() => { if (user) api.getAlerts(user.id).then(a => setUnread(a.filter(x => !x.read).length)); }, [user, tab]);
   const logout = async () => { await api.logout(); setUser(null); setTab('dash'); };
+  const finishTour = async () => { setReplay(false); setUser(await api.updateProfile(user.id, { tourDone: true })); };
   if (user === undefined) return <div className="auth"><div className="logo"><Icon n="sun" s={44} /></div></div>;
   if (!user) return <Auth onAuth={setUser} />;
+  if (user.role === 'admin') return <Admin onLogout={logout} />;
   return (
     <div className="shell">
       <header><span className="brand"><Icon n="sun" s={18} /> Bermuda Community Solar</span></header>
       <main>
+        {user.status === 'pending' && <Verify user={user} setUser={setUser} />}
         {tab === 'dash' && <Dashboard user={user} sim={sim} setSim={setSim} />}
         {tab === 'tokens' && <Tokens user={user} setUser={setUser} />}
         {tab === 'rewards' && <Rewards user={user} />}
         {tab === 'alerts' && <Alerts user={user} onRead={() => setUnread(0)} />}
-        {tab === 'more' && <More user={user} setUser={setUser} settings={<Settings user={user} onLogout={logout} theme={theme} setTheme={setTheme} />} />}
+        {tab === 'more' && <More user={user} setUser={setUser} settings={<Settings user={user} onLogout={logout} theme={theme} setTheme={setTheme} size={size} setSize={setSize} onTour={() => setReplay(true)} />} />}
       <p className="foot">Demo build · simulated data · not a live offering</p>
       </main>
+      {(replay || !user.tourDone) && <Tour onDone={finishTour} />}
       <nav>{TABS.map(([k, i, l]) => <button key={k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}><Icon n={i} />{l}{k === 'alerts' && unread > 0 && <em>{unread}</em>}</button>)}</nav>
     </div>
   );
