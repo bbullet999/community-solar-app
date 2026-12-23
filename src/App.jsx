@@ -229,7 +229,11 @@ export default function App() {
   if (user.role === 'admin') return <Admin onLogout={logout} />;
   return (
     <div className="shell">
-      <header><span className="brand"><Icon n="sun" s={18} /> Bermuda Community Solar</span></header>
+      <header>
+        <span className="hd-logo"><Icon n="sun" s={20} /></span>
+        <span className="hd-title"><small>Bermuda</small><b>Community Solar</b></span>
+        <button className="avatar" aria-label="Open account menu" onClick={() => setTab('more')}>{user.name.split(' ').map(w => w[0]).slice(0, 2).join('').toUpperCase()}</button>
+      </header>
       <main>
         {user.status === 'pending' && <Verify user={user} setUser={setUser} />}
         {tab === 'dash' && <Dashboard user={user} sim={sim} setSim={setSim} />}

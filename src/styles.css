@@ -67,3 +67,8 @@ details{border-bottom:1px solid var(--line);padding:11px 0}details:last-child{bo
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 .chips button.on{background:var(--hero);color:#fff;border-color:var(--hero)}
 .addr{font:600 .8rem ui-monospace,Menlo,monospace;word-break:break-all;background:var(--bg);border:1px dashed var(--line);border-radius:14px;padding:12px}
+/* app bar */
+header{gap:12px;justify-content:flex-start;padding:calc(env(safe-area-inset-top) + 14px) 18px 18px;border-radius:0 0 26px 26px}
+.hd-logo{width:38px;height:38px;border-radius:12px;background:rgba(255,255,255,.1);color:var(--sun);display:grid;place-items:center;flex:none}
+.hd-title{display:flex;flex-direction:column;line-height:1.15;flex:1}.hd-title small{font-size:.74rem;font-weight:600;color:#A9C7D6}.hd-title b{font-size:1.12rem;font-weight:800;letter-spacing:-.02em}
+.avatar{width:38px;height:38px;border-radius:50%;border:0;background:var(--sun);color:#3a2a00;font-weight:800;font-size:.85rem;flex:none}
