@@ -20,35 +20,53 @@ const hhmm = h => { const m = Math.floor(h * 60); const hr = Math.floor(m / 60) 
 
 function Auth({ onAuth }) {
   const [mode, setMode] = useState('login');
-  const [f, setF] = useState({ name: '', email: 'demo@bermudasolar.bm', password: 'solar123' });
-  const [agree, setAgree] = useState(false), [err, setErr] = useState(''); const [busy, setBusy] = useState(false);
+  const [f, setF] = useState({ name: '', email: '', password: '' });
+  const [agree, setAgree] = useState(false), [err, setErr] = useState(''), [busy, setBusy] = useState(false);
   const set = k => e => setF({ ...f, [k]: e.target.value });
-  const flip = () => { setErr(''); setF(mode === 'login' ? { name: '', email: '', password: '' } : { name: '', email: 'demo@bermudasolar.bm', password: 'solar123' }); setMode(mode === 'login' ? 'signup' : 'login'); };
-  const go = async e => {
-    e.preventDefault(); setBusy(true); setErr('');
-    try { onAuth(await (mode === 'login' ? api.login(f.email, f.password) : api.signup({ ...f, agree }))); } catch (x) { setErr(x.message); }
-    setBusy(false);
-  };
+  const run = async fn => { setBusy(true); setErr(''); try { onAuth(await fn()); } catch (x) { setErr(x.message); } setBusy(false); };
+  const go = e => { e.preventDefault(); run(() => mode === 'login' ? api.login(f.email, f.password) : api.signup({ ...f, agree })); };
+  const sample = () => { setMode('signup'); setAgree(true); setErr(''); setF({ name: 'Sam Rivera', email: 'sam' + (100 + Math.floor(Math.random() * 900)) + '@example.bm', password: 'solar123', address: '12 Harbour Road, Paget', utility: '44-1029-8831', tenure: 'Rent' }); };
   return (
-    <div className="auth">
-      <div className="logo"><Icon n="sun" s={44} /></div>
-      <h1>Bermuda Community Solar</h1>
-      <p className="muted">Own a share of the island's sun.</p>
-      <form onSubmit={go} className="card">
-        {mode === 'signup' && <>
-          <input placeholder="Full name" value={f.name} onChange={set('name')} autoComplete="name" />
-          <input placeholder="Home address" value={f.address || ''} onChange={set('address')} autoComplete="street-address" />
-          <input placeholder="Utility account number" value={f.utility || ''} onChange={set('utility')} />
-          <select value={f.tenure || 'Own'} onChange={set('tenure')}><option>Own</option><option>Rent</option><option>Apartment / condo</option></select></>}
-        <input type="email" placeholder="Email" value={f.email} onChange={set('email')} autoComplete="email" />
-        <input type="password" placeholder="Password" value={f.password} onChange={set('password')} autoComplete={mode === 'login' ? 'current-password' : 'new-password'} />
-        {mode === 'signup' && <label className="sw small"><span>I agree to the Terms, Privacy Policy and Risk Disclosures (see More → Legal after signing in)</span><input type="checkbox" checked={agree} onChange={e => setAgree(e.target.checked)} /></label>}
-        {err && <div className="err">{err}</div>}
-        <button className="btn" disabled={busy}>{busy ? 'Please wait…' : mode === 'login' ? 'Sign in' : 'Create account'}</button>
-        <button type="button" className="link" onClick={flip}>{mode === 'login' ? 'New resident? Create account' : 'Have an account? Sign in'}</button>
-      </form>
-      {mode === 'login' && <p className="muted small">Demo login is pre-filled. Demo only, simulated data.<br />Admin demo: admin@energy.bm / admin123</p>}
+    <div className="login">
+      <div className="lhero" style={{ backgroundImage: 'url(./hero.jpg)' }}>
+        <div className="lshade" />
+        <div className="lcopy"><div className="logo sm"><Icon n="sun" s={26} /></div><h1>Bermuda Community Solar</h1><p>Own a share of the island's sun.</p></div>
+      </div>
+      <div className="card lcard">
+        <b className="muted small">QUICK DEMO</b>
+        <div className="qrow">
+          <button className="btn" disabled={busy} onClick={() => run(() => api.login('demo@bermudasolar.bm', 'solar123'))}>Resident</button>
+          <button className="btn ghost" disabled={busy} onClick={sample}>New resident</button>
+          <button className="btn ghost" disabled={busy} onClick={() => run(() => api.login('admin@energy.bm', 'admin123'))}>Admin</button>
+        </div>
+        <div className="or"><span>or use your email</span></div>
+        <form onSubmit={go} className="lform">
+          {mode === 'signup' && <>
+            <input placeholder="Full name" value={f.name} onChange={set('name')} autoComplete="name" />
+            <input placeholder="Home address" value={f.address || ''} onChange={set('address')} autoComplete="street-address" />
+            <input placeholder="Utility account number" value={f.utility || ''} onChange={set('utility')} />
+            <select value={f.tenure || 'Own'} onChange={set('tenure')}><option>Own</option><option>Rent</option><option>Apartment / condo</option></select></>}
+          <input type="email" placeholder="Email" value={f.email} onChange={set('email')} autoComplete="email" />
+          <input type="password" placeholder="Password" value={f.password} onChange={set('password')} autoComplete={mode === 'login' ? 'current-password' : 'new-password'} />
+          {mode === 'signup' && <label className="sw small"><span>I agree to the Terms, Privacy Policy and Risk Disclosures (see More → Legal after signing in)</span><input type="checkbox" checked={agree} onChange={e => setAgree(e.target.checked)} /></label>}
+          {err && <div className="err">{err}</div>}
+          <button className="btn" disabled={busy}>{busy ? 'Please wait…' : mode === 'login' ? 'Sign in' : 'Create account'}</button>
+          <button type="button" className="link" onClick={() => { setErr(''); setMode(mode === 'login' ? 'signup' : 'login'); }}>{mode === 'login' ? 'New resident? Create account' : 'Have an account? Sign in'}</button>
+        </form>
+      </div>
+      <p className="muted small center">Demo only · simulated data</p>
     </div>
+  );
+}
+
+function Gauge({ kw }) {
+  const R = 44, C = 2 * Math.PI * R, p = Math.min(1, kw / FACILITY.kw);
+  return (
+    <svg width="112" height="112" viewBox="0 0 110 110" className="gauge" aria-hidden="true">
+      <circle cx="55" cy="55" r={R} className="g-bg" />
+      <circle cx="55" cy="55" r={R} className="g-fg" strokeDasharray={`${C * p} ${C}`} transform="rotate(-90 55 55)" />
+      <text x="55" y="62" textAnchor="middle" className="g-t">{Math.round(p * 100)}%</text>
+    </svg>
   );
 }
 
@@ -57,7 +75,7 @@ function Chart({ h }) {
   for (let t = 0; t <= 24; t += 0.25) pts.push([(t / 24) * W, Y(curve(t))]);
   const line = pts.map(p => p.join(',')).join(' '), x = (h / 24) * W;
   return (
-    <svg viewBox={`0 0 ${W} ${H + 16}`} className="chart" role="img" aria-label="Solar output today">
+    <svg viewBox={`0 0 ${W} ${H + 16}`} className="chart" role="img" aria-label="Solar output today"><defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#F59E0B" stopOpacity=".55" /><stop offset="1" stopColor="#F59E0B" stopOpacity="0" /></linearGradient></defs>
       {[1, 0.5].map(f => <line key={f} x1="0" x2={W} y1={Y(f * FACILITY.kw)} y2={Y(f * FACILITY.kw)} className="grid-l" />)}
       <text x="2" y={Y(FACILITY.kw) - 3} className="tick">{FACILITY.kw} kW</text>
       <polygon points={`0,${H} ${line} ${W},${H}`} className="area" />
@@ -71,11 +89,12 @@ function Chart({ h }) {
 
 function Dashboard({ user, sim, setSim }) {
   const h = useClock(sim), kw = liveKw(h), share = user.tokens / FACILITY.tokens;
+  const sky = h < 6.5 || h > 19.5 ? 'linear-gradient(160deg,#0B1F3A,#17365f)' : h < 9 || h > 17 ? 'linear-gradient(160deg,#0B1F3A,#0E6F8C 55%,#d97706 160%)' : 'linear-gradient(160deg,#0B3D5C,#0E8FB0)';
   const today = kwhSoFar(h), mine = today * share;
   return (<>
-    <div className="card hero">
+    <div className="card hero" style={{ background: sky }}>
       <div className="muted">Welcome back, {user.name.split(' ')[0]} · {FACILITY.name}</div>
-      <div className="big">{kw.toFixed(0)} <span>kW now</span></div>
+      <div className="gaugewrap"><Gauge kw={kw} /><div><div className="big">{kw.toFixed(0)} <span>kW now</span></div><div className="muted">of {FACILITY.kw} kW capacity</div></div></div>
       <div className="row"><span className={'pill ' + (kw > 5 ? 'on' : '')}><i className={kw > 5 ? 'pulse' : 'pulse off'} />{kw > 5 ? 'Generating' : 'Idle'}</span><span className="muted">{sim ? 'Demo clock ' : 'Bermuda time '}{hhmm(h)}</span></div>
     </div>
     <div className="grid">
