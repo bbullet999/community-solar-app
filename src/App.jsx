@@ -24,6 +24,7 @@ function Auth({ onAuth }) {
   const [agree, setAgree] = useState(false), [err, setErr] = useState(''), [busy, setBusy] = useState(false);
   const set = k => e => setF({ ...f, [k]: e.target.value });
   const run = async fn => { setBusy(true); setErr(''); try { onAuth(await fn()); } catch (x) { setErr(x.message); } setBusy(false); };
+  const fill = (email, password) => { setMode('login'); setErr(''); setF({ name: '', email, password }); };
   const go = e => { e.preventDefault(); run(() => mode === 'login' ? api.login(f.email, f.password) : api.signup({ ...f, agree })); };
   const sample = () => { setMode('signup'); setAgree(true); setErr(''); setF({ name: 'Sam Rivera', email: 'sam' + (100 + Math.floor(Math.random() * 900)) + '@example.bm', password: 'solar123', address: '12 Harbour Road, Paget', utility: '44-1029-8831', tenure: 'Rent' }); };
   return (
@@ -35,9 +36,9 @@ function Auth({ onAuth }) {
       <div className="card lcard">
         <b className="muted small">Try the demo</b>
         <div className="qrow">
-          <button className="btn" disabled={busy} onClick={() => run(() => api.login('demo@bermudasolar.bm', 'solar123'))}>Resident</button>
+          <button className="btn" disabled={busy} onClick={() => fill('demo@bermudasolar.bm', 'solar123')}>Resident</button>
           <button className="btn ghost" disabled={busy} onClick={sample}>New resident</button>
-          <button className="btn ghost" disabled={busy} onClick={() => run(() => api.login('admin@energy.bm', 'admin123'))}>Admin</button>
+          <button className="btn ghost" disabled={busy} onClick={() => fill('admin@energy.bm', 'admin123')}>Admin</button>
         </div>
         <div className="or"><span>or use your email</span></div>
         <form onSubmit={go} className="lform">
