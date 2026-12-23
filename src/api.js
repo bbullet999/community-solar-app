@@ -52,7 +52,7 @@ export async function buyTokens(uid, qty, price, last4 = '') {
   if (u.status === 'pending') throw new Error('Your account is awaiting verification.');
   if (!(qty > 0)) throw new Error('Choose at least 1 token.');
   u.tokens += qty;
-  d.txs.push({ id: Date.now(), uid, date: day(), label: `Bought ${qty} token${qty > 1 ? 's' : ''}${last4 ? ' · card ••' + last4 : ''}`, right: '$' + (qty * price).toFixed(2) });
+  d.txs.push({ id: Date.now(), uid, date: day(), label: `Bought ${qty} token${qty > 1 ? 's' : ''}${last4 ? ' · ' + last4 : ''}`, right: '$' + (qty * price).toFixed(2) });
   note(d, uid, 'tokens', 'Purchase complete', `You now own ${u.tokens} tokens.`);
   write(d); return pub(u);
 }

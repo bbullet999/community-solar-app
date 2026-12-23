@@ -32,3 +32,10 @@ const rnd = n => { const x = Math.sin(n * 12.9898) * 43758.5453; return x - Math
 const SEAS = [.55, .65, .8, .95, 1.05, 1.1, 1.1, 1.05, .9, .75, .6, .5];
 export const dayKwh = ago => { const d = new Date(Date.now() - ago * 864e5); return Math.round(3600 * SEAS[d.getMonth()] * (0.7 + 0.3 * rnd(Math.floor(d / 864e5)))); };
 export const monthKwh = m => Math.round(3600 * SEAS[m] * 30 * 0.85);
+
+// ---- Demo crypto checkout (fixed example rates; addresses are deliberately invalid so no real funds can be sent) ----
+export const CRYPTO = {
+  USDC: { rate: 1, dp: 2, net: 'Ethereum (ERC-20)', addr: '0xDEMO7a3F9c21b8E40d5a6C1e92Bf0d84A7c3E5b1' },
+  ETH: { rate: 3500, dp: 5, net: 'Ethereum', addr: '0xDEMO4c8B20e91aF7d3562b0A9e1cD84f7B63a2E0' },
+  BTC: { rate: 100000, dp: 6, net: 'Bitcoin', addr: 'bc1qdemo7a3f9c21b8e40d5a6c1e92bf0d84a7c3e5b' },
+};

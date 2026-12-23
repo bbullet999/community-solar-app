@@ -15,7 +15,7 @@ export default function Admin({ onLogout }) {
   const TABS = [['ov', 'chart', 'Overview'], ['res', 'user', 'Residents'], ['req', 'help', 'Requests']];
   return (
     <div className="shell">
-      <header><span className="brand"><Icon n="sun" s={18} /> Dept. of Energy · Admin</span><button className="link" style={{ color: '#fff' }} onClick={onLogout}>Sign out</button></header>
+      <header><span className="brand"><Icon n="sun" s={18} /> Dept. of Energy · Admin</span><button className="link" onClick={onLogout}>Sign out</button></header>
       <main>
         {tab === 'ov' && <>
           <div className="grid">

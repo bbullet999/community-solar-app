@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import * as api from './api';
-import { FACILITY, RATE, DIVIDEND_PER_TOKEN, curve, liveKw, bdaHour, kwhSoFar, monthlyCredits, CO2_KG } from './solar';
+import { FACILITY, RATE, DIVIDEND_PER_TOKEN, curve, liveKw, bdaHour, kwhSoFar, monthlyCredits, CO2_KG, CRYPTO } from './solar';
 import { Alerts, More } from './Screens';
 import Icon from './Icon';
 import Admin from './Admin';
@@ -33,7 +33,7 @@ function Auth({ onAuth }) {
         <div className="lcopy"><div className="logo sm"><Icon n="sun" s={26} /></div><h1>Bermuda Community Solar</h1><p>Own a share of the island's sun.</p></div>
       </div>
       <div className="card lcard">
-        <b className="muted small">QUICK DEMO</b>
+        <b className="muted small">Try the demo</b>
         <div className="qrow">
           <button className="btn" disabled={busy} onClick={() => run(() => api.login('demo@bermudasolar.bm', 'solar123'))}>Resident</button>
           <button className="btn ghost" disabled={busy} onClick={sample}>New resident</button>
@@ -59,13 +59,17 @@ function Auth({ onAuth }) {
   );
 }
 
-function Gauge({ kw }) {
-  const R = 44, C = 2 * Math.PI * R, p = Math.min(1, kw / FACILITY.kw);
+function SunArc({ h }) {
+  const f = (h - 6.5) / 13, up = f > 0 && f < 1, c = Math.min(1, Math.max(0, f));
+  const x = 110 - 90 * Math.cos(Math.PI * c), y = 104 - 90 * Math.sin(Math.PI * c), d = 'M20 104 A90 90 0 0 1 200 104';
   return (
-    <svg width="112" height="112" viewBox="0 0 110 110" className="gauge" aria-hidden="true">
-      <circle cx="55" cy="55" r={R} className="g-bg" />
-      <circle cx="55" cy="55" r={R} className="g-fg" strokeDasharray={`${C * p} ${C}`} transform="rotate(-90 55 55)" />
-      <text x="55" y="62" textAnchor="middle" className="g-t">{Math.round(p * 100)}%</text>
+    <svg viewBox="0 0 220 122" className="arc" role="img" aria-label={up ? 'Sun position today' : 'The sun is down'}>
+      <path d={d} pathLength="1" className="arc-track" />
+      <path d={d} pathLength="1" className="arc-done" strokeDasharray={`${c} 1`} />
+      <line x1="8" x2="212" y1="104" y2="104" className="arc-hz" />
+      {up && <><circle cx={x} cy={y} r="17" className="sun-glow" /><circle cx={x} cy={y} r="8" className="sun-dot" /></>}
+      <text x="20" y="119" className="arc-t">6:30 AM</text><text x="200" y="119" textAnchor="end" className="arc-t">7:30 PM</text>
+      {!up && <text x="110" y="84" textAnchor="middle" className="arc-t">The sun is down</text>}
     </svg>
   );
 }
@@ -92,9 +96,9 @@ function Dashboard({ user, sim, setSim }) {
   const sky = h < 6.5 || h > 19.5 ? 'linear-gradient(160deg,#0B1F3A,#17365f)' : h < 9 || h > 17 ? 'linear-gradient(160deg,#0B1F3A,#0E6F8C 55%,#d97706 160%)' : 'linear-gradient(160deg,#0B3D5C,#0E8FB0)';
   const today = kwhSoFar(h), mine = today * share;
   return (<>
-    <div className="card hero" style={{ background: sky }}>
+    <div className="card hero">
       <div className="muted">Welcome back, {user.name.split(' ')[0]} · {FACILITY.name}</div>
-      <div className="gaugewrap"><Gauge kw={kw} /><div><div className="big">{kw.toFixed(0)} <span>kW now</span></div><div className="muted">of {FACILITY.kw} kW capacity</div></div></div>
+      <SunArc h={h} /><div className="big">{kw.toFixed(0)} <span>kW now</span></div><div className="muted">{Math.round((kw / FACILITY.kw) * 100)}% of {FACILITY.kw} kW capacity</div>
       <div className="row"><span className={'pill ' + (kw > 5 ? 'on' : '')}><i className={kw > 5 ? 'pulse' : 'pulse off'} />{kw > 5 ? 'Generating' : 'Idle'}</span><span className="muted">{sim ? 'Demo clock ' : 'Bermuda time '}{hhmm(h)}</span></div>
     </div>
     <div className="grid">
@@ -111,14 +115,21 @@ function Dashboard({ user, sim, setSim }) {
 }
 
 function Tokens({ user, setUser }) {
-  const [txs, setTxs] = useState([]), [qty, setQty] = useState(5), [step, setStep] = useState(0), [card, setCard] = useState({ num: '', exp: '', cvc: '' }), [msg, setMsg] = useState(''), [good, setGood] = useState(false), [busy, setBusy] = useState(false);
+  const [txs, setTxs] = useState([]), [qty, setQty] = useState(5), [step, setStep] = useState(0), [card, setCard] = useState({ num: '', exp: '', cvc: '' }), [method, setMethod] = useState('card'), [coin, setCoin] = useState('USDC'), [phase, setPhase] = useState(0), [msg, setMsg] = useState(''), [good, setGood] = useState(false), [busy, setBusy] = useState(false);
   useEffect(() => { api.getTransactions(user.id).then(setTxs); }, [user.tokens]);
   const digits = card.num.replace(/\D/g, ''), total = qty * FACILITY.price, pending = user.status === 'pending';
+  const amt = (total / CRYPTO[coin].rate).toFixed(CRYPTO[coin].dp);
+  const wait = ms => new Promise(r => setTimeout(r, ms));
+  const payCrypto = async () => {
+    setMsg(''); setBusy(true); setPhase(1); await wait(1800); setPhase(2); await wait(1800);
+    try { setUser(await api.buyTokens(user.id, qty, FACILITY.price, coin)); setGood(true); setMsg(`Payment of ${amt} ${coin} confirmed. ${qty} token${qty > 1 ? 's' : ''} added.`); setStep(0); } catch (e) { setGood(false); setMsg(e.message); }
+    setPhase(0); setBusy(false);
+  };
   const pay = async () => {
     setMsg('');
     if (digits.length !== 16 || !/^\d\d\/\d\d$/.test(card.exp) || card.cvc.length < 3) { setGood(false); return setMsg('Enter a 16-digit card, expiry as MM/YY, and a 3-digit CVC.'); }
     setBusy(true);
-    try { setUser(await api.buyTokens(user.id, qty, FACILITY.price, digits.slice(-4))); setGood(true); setMsg(`Payment of ${money(total)} approved. ${qty} token${qty > 1 ? 's' : ''} added.`); setStep(0); setCard({ num: '', exp: '', cvc: '' }); } catch (e) { setGood(false); setMsg(e.message); }
+    try { setUser(await api.buyTokens(user.id, qty, FACILITY.price, 'card ••' + digits.slice(-4))); setGood(true); setMsg(`Payment of ${money(total)} approved. ${qty} token${qty > 1 ? 's' : ''} added.`); setStep(0); setCard({ num: '', exp: '', cvc: '' }); } catch (e) { setGood(false); setMsg(e.message); }
     setBusy(false);
   };
   return (<>
@@ -138,11 +149,23 @@ function Tokens({ user, setUser }) {
         <button className="btn" disabled={pending} onClick={() => { setMsg(''); setStep(1); }}>{pending ? 'Awaiting verification' : 'Continue to payment'}</button>
       </> : <>
         <div className="row"><span className="muted">{qty} token{qty > 1 ? 's' : ''}</span><b>{money(total)}</b></div>
-        <input inputMode="numeric" placeholder="Card number" value={card.num} onChange={e => setCard({ ...card, num: e.target.value.replace(/\D/g, '').slice(0, 16).replace(/(.{4})/g, '$1 ').trim() })} />
-        <div className="grid"><input placeholder="MM/YY" value={card.exp} onChange={e => setCard({ ...card, exp: e.target.value.slice(0, 5) })} /><input inputMode="numeric" placeholder="CVC" value={card.cvc} onChange={e => setCard({ ...card, cvc: e.target.value.replace(/\D/g, '').slice(0, 4) })} /></div>
-        <div className="muted small">Demo checkout, no real charge. Try 4242 4242 4242 4242.</div>
-        <button className="btn" onClick={pay} disabled={busy}>{busy ? 'Processing…' : `Pay ${money(total)}`}</button>
-        <button className="link" onClick={() => setStep(0)}>Back</button>
+        <div className="seg">{[['card', 'Card'], ['crypto', 'Crypto']].map(([k, l]) => <button key={k} className={method === k ? 'on' : ''} disabled={busy} onClick={() => setMethod(k)}>{l}</button>)}</div>
+        {method === 'card' ? <>
+          <input inputMode="numeric" placeholder="Card number" value={card.num} onChange={e => setCard({ ...card, num: e.target.value.replace(/\D/g, '').slice(0, 16).replace(/(.{4})/g, '$1 ').trim() })} />
+          <div className="two"><input placeholder="MM/YY" value={card.exp} onChange={e => setCard({ ...card, exp: e.target.value.slice(0, 5) })} /><input inputMode="numeric" placeholder="CVC" value={card.cvc} onChange={e => setCard({ ...card, cvc: e.target.value.replace(/\D/g, '').slice(0, 4) })} /></div>
+          <div className="muted small">Demo checkout, no real charge. Try 4242 4242 4242 4242.</div>
+          <button className="btn" onClick={pay} disabled={busy}>{busy ? 'Processing…' : `Pay ${money(total)}`}</button>
+        </> : <>
+          <div className="chips">{Object.keys(CRYPTO).map(c => <button key={c} className={coin === c ? 'on' : ''} disabled={busy} onClick={() => setCoin(c)}>{c}</button>)}</div>
+          <div className="row line-item"><span className="muted">Amount to send</span><b>{amt} {coin}</b></div>
+          <div className="row line-item"><span className="muted">Network</span><span>{CRYPTO[coin].net}</span></div>
+          <div className="muted small">Send to this address</div>
+          <div className="addr">{CRYPTO[coin].addr}</div>
+          <button className="btn ghost" onClick={() => navigator.clipboard && navigator.clipboard.writeText(CRYPTO[coin].addr)}>Copy address</button>
+          <div className="muted small">Demo only: fixed example rates, and the address is not real. No funds move.</div>
+          <button className="btn" onClick={payCrypto} disabled={busy}>{phase === 1 ? 'Waiting for payment…' : phase === 2 ? 'Confirming on network…' : 'I have sent the payment'}</button>
+        </>}
+        <button className="link" disabled={busy} onClick={() => setStep(0)}>Back</button>
       </>}
       {msg && <div className={good ? 'ok' : 'err'}>{msg}</div>}
     </div>
